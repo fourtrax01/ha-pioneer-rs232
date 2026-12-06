@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from .const import INPUT_BY_CODE, InputSource, Power
-from .modes import LISTENING_MODE_NAMES, SET_LISTENING_MODES
+from .modes import LISTENING_MODE_NAMES, LISTENING_MODE_NAMES_4, SET_LISTENING_MODES
 
 # --- Read-only status queries ----------------------------------------------
 #
@@ -57,10 +57,15 @@ def volume_step(up: bool, zone: str = "main") -> str:
     return {"main": ("VU", "VD"), "zone2": ("ZU", "ZD")}[zone][0 if up else 1]
 
 
-def volume_set(raw: int, zone: str = "main") -> str:
-    """Build an absolute volume command from a raw 2-digit step."""
-    suffix = {"main": "VL", "zone2": "ZV"}[zone]
-    return f"{raw:02d}{suffix}"
+def volume_set(raw: int, zone: str = "main", digits: int = 2) -> str:
+    """Build an absolute volume command from a raw step.
+
+    ``digits`` is the main-zone width (2 on the VSX-92TXH, 3 on the SC-65,
+    e.g. ``161VL`` = 0 dB). Zone 2 (``ZV``) is always 2 digits.
+    """
+    if zone == "main":
+        return f"{raw:0{digits}d}VL"
+    return f"{raw:02d}ZV"
 
 
 def mute(on: bool) -> str:
@@ -74,9 +79,13 @@ def select_source(source: InputSource, zone: str = "main") -> str:
     return f"{source.value}{suffix}"
 
 
-def listening_mode(code: str) -> str:
-    """Build a listening-mode-set command from a 3-digit SR code."""
-    return f"{code}SR"
+def listening_mode(code: str, digits: int = 3) -> str:
+    """Build a listening-mode-set command from an SR code.
+
+    Codes are stored 3-digit; models with 4-digit codes (SC-65: ``0019SR``)
+    get them zero-padded.
+    """
+    return f"{int(code):0{digits}d}SR" if code.isdigit() else f"{code}SR"
 
 
 # Tone controls (main zone only).
@@ -146,6 +155,8 @@ def _parse_token(r: str) -> tuple[str, Any] | None:
     if r.startswith("PWR") and len(r) > 3:
         return ("power", p) if (p := _power(r[3])) else None
     if r.startswith("VOL"):
+        # Raw step, kept as-is: 2- or 3-digit depending on the model. The
+        # receiver converts it with the model's scale (see ReceiverModel).
         return ("volume_raw", _int(r[3:]))
     if r.startswith("MUT") and len(r) > 3:
         # 0 = mute ON (muted), 1 = mute OFF.
@@ -163,7 +174,13 @@ def _parse_token(r: str) -> tuple[str, Any] | None:
     if r.startswith("FN"):
         return ("source", INPUT_BY_CODE.get(r[2:4]))
     if r.startswith("LM"):
-        code = r[2:5]
+        digits = r[2:]
+        if len(digits) >= 4:
+            # 4-digit status code (SC-65 and later, e.g. LM0101). Never fall
+            # back to the 3-digit table: LM0101 is not VSX code "010".
+            code = digits[:4]
+            return ("listening_mode", LISTENING_MODE_NAMES_4.get(code, f"LM{code}"))
+        code = digits[:3]
         return ("listening_mode", LISTENING_MODE_NAMES.get(code, f"LM{code}"))
     if r.startswith("SR"):
         raw = r[2:]

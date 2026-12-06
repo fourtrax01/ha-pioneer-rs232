@@ -26,10 +26,12 @@
     "step": {
       "user": {
         "data": {
-          "device": "[%key:common::config_flow::data::port%]"
+          "device": "[%key:common::config_flow::data::port%]",
+          "model": "Receiver model"
         },
         "data_description": {
-          "device": "Serial port the receiver is connected to"
+          "device": "Serial port the receiver is connected to",
+          "model": "Pick the SC-65 for 3-digit (0.5 dB) volume and 4-digit listening-mode codes."
         }
       }
     }
@@ -58,7 +60,18 @@
               "hdmi_3": "HDMI 3",
               "bdp": "BD Player",
               "sirius": "SiriusXM",
-              "hdmi_cyclic": "HDMI (cyclic)"
+              "hdmi_cyclic": "HDMI (cyclic)",
+              "sat_cbl": "SAT/CBL",
+              "hdmi_4": "HDMI 4",
+              "hdmi_5": "HDMI 5",
+              "hdmi_6": "HDMI 6",
+              "network": "Network",
+              "adapter_port": "Adapter port",
+              "internet_radio": "Internet radio",
+              "pandora": "Pandora",
+              "media_server": "Media server",
+              "favorites": "Favorites",
+              "mhl": "MHL"
             }
           }
         }
@@ -109,6 +122,19 @@
           "memory_4": "Memory 4",
           "memory_5": "Memory 5",
           "memory_6": "Memory 6"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Receiver model",
+        "data": {
+          "model": "Receiver model"
+        },
+        "data_description": {
+          "model": "Changes the volume scale, input list and listening-mode codes. The integration reloads after saving."
         }
       }
     }

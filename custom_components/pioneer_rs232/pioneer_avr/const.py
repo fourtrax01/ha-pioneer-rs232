@@ -15,25 +15,39 @@ DEFAULT_BAUD = 9600
 
 # --- Volume -----------------------------------------------------------------
 #
-# The master volume command/status uses a 2-digit value:
-#   00 = Mute, 01 = -80 dB, 81 = 0 dB, 93 = +12 dB   (1 dB per step)
-# so the decibel value of a raw step `v` is simply (v - 81).
-VOLUME_RAW_MIN = 1            # 01 = -80 dB (00 is the mute sentinel)
-VOLUME_RAW_MAX = 93           # 93 = +12 dB
+# The VSX-92TXH master volume (and every model's Zone 2 volume) uses a
+# 2-digit value in 1 dB steps:
+#   00 = Mute, 01 = -80 dB, 81 = 0 dB, 93 = +12 dB
+# Newer units such as the Elite SC-65 use a 3-digit main-zone value in 0.5 dB
+# steps instead:
+#   000 = Mute, 001 = -80 dB, 161 = 0 dB, 185 = +12 dB
+# Both scales are described by (zero_raw, step_db, raw_max); the defaults
+# below are the 2-digit scale. See ReceiverModel for the per-model values.
+VOLUME_RAW_MIN = 1            # -80 dB (0 is the mute sentinel) on both scales
+VOLUME_RAW_MAX = 93           # 93 = +12 dB on the 2-digit scale
+VOLUME_ZERO_RAW = 81          # raw step that equals 0 dB on the 2-digit scale
+VOLUME_STEP_DB = 1.0
 MIN_VOLUME_DB = -80.0
 MAX_VOLUME_DB = 12.0
 VOLUME_DB_RANGE = MAX_VOLUME_DB - MIN_VOLUME_DB  # 92.0
 
 
-def raw_to_db(raw: int) -> float:
-    """Convert a raw 2-digit volume step into decibels."""
-    return float(raw - 81)
+def raw_to_db(
+    raw: int, zero_raw: int = VOLUME_ZERO_RAW, step_db: float = VOLUME_STEP_DB
+) -> float:
+    """Convert a raw volume step into decibels."""
+    return (raw - zero_raw) * step_db
 
 
-def db_to_raw(db: float) -> int:
-    """Convert decibels into the nearest raw 2-digit volume step (clamped)."""
-    raw = round(db + 81)
-    return max(VOLUME_RAW_MIN, min(VOLUME_RAW_MAX, raw))
+def db_to_raw(
+    db: float,
+    zero_raw: int = VOLUME_ZERO_RAW,
+    step_db: float = VOLUME_STEP_DB,
+    raw_max: int = VOLUME_RAW_MAX,
+) -> int:
+    """Convert decibels into the nearest raw volume step (clamped)."""
+    raw = round(db / step_db + zero_raw)
+    return max(VOLUME_RAW_MIN, min(raw_max, raw))
 
 
 # --- Input sources (FN / Z2F / Z3F function codes) --------------------------
@@ -48,6 +62,7 @@ class InputSource(Enum):
     CDR = "03"
     DVD = "04"
     TV = "05"
+    SAT_CBL = "06"
     VIDEO_1 = "10"
     MULTI_CH = "12"
     VIDEO_2 = "14"
@@ -58,9 +73,19 @@ class InputSource(Enum):
     HDMI_1 = "19"
     HDMI_2 = "20"
     HDMI_3 = "21"
+    HDMI_4 = "22"
+    HDMI_5 = "23"
+    HDMI_6 = "24"
     BDP = "25"
+    NETWORK = "26"
     SIRIUS = "27"
     HDMI_CYCLIC = "31"
+    ADAPTER_PORT = "33"
+    INTERNET_RADIO = "38"
+    PANDORA = "41"
+    MEDIA_SERVER = "44"
+    FAVORITES = "45"
+    MHL = "48"
 
 
 # Map FN code -> InputSource for fast reply parsing.
@@ -74,6 +99,7 @@ INPUT_SOURCE_SLUGS: dict[InputSource, str] = {
     InputSource.CDR: "cdr",
     InputSource.DVD: "dvd",
     InputSource.TV: "tv",
+    InputSource.SAT_CBL: "sat_cbl",
     InputSource.VIDEO_1: "video_1",
     InputSource.MULTI_CH: "multi_ch",
     InputSource.VIDEO_2: "video_2",
@@ -84,9 +110,19 @@ INPUT_SOURCE_SLUGS: dict[InputSource, str] = {
     InputSource.HDMI_1: "hdmi_1",
     InputSource.HDMI_2: "hdmi_2",
     InputSource.HDMI_3: "hdmi_3",
+    InputSource.HDMI_4: "hdmi_4",
+    InputSource.HDMI_5: "hdmi_5",
+    InputSource.HDMI_6: "hdmi_6",
     InputSource.BDP: "bdp",
+    InputSource.NETWORK: "network",
     InputSource.SIRIUS: "sirius",
     InputSource.HDMI_CYCLIC: "hdmi_cyclic",
+    InputSource.ADAPTER_PORT: "adapter_port",
+    InputSource.INTERNET_RADIO: "internet_radio",
+    InputSource.PANDORA: "pandora",
+    InputSource.MEDIA_SERVER: "media_server",
+    InputSource.FAVORITES: "favorites",
+    InputSource.MHL: "mhl",
 }
 SLUG_TO_INPUT: dict[str, InputSource] = {
     slug: src for src, slug in INPUT_SOURCE_SLUGS.items()

@@ -231,3 +231,13 @@ LISTENING_MODE_NAMES: dict[str, str] = {
     "384": "WMA 9 Pro + PRO LOGIC II MOVIE",  # STANDARD
     "385": "WMA 9 Pro + PRO LOGIC IIx MUSIC",  # STANDARD
 }
+
+
+# 4-digit ?L replies (LMxxxx) sent by the Elite SC-65 and other 2012+ units.
+# Only codes observed on a real SC-65 are listed; anything else is reported
+# raw (e.g. "LM0507") rather than guessed.
+LISTENING_MODE_NAMES_4: dict[str, str] = {
+    "0101": "PRO LOGIC IIx MOVIE",
+    "0103": "PRO LOGIC IIx MUSIC",
+    "0401": "STEREO",
+}

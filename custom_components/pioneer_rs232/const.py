@@ -10,5 +10,6 @@ LOGGER = logging.getLogger(__package__)
 DOMAIN = "pioneer_rs232"
 
 CONF_MODEL_NAME = "model_name"
+CONF_MODEL = "model"
 
 type PioneerConfigEntry = ConfigEntry[PioneerReceiver]

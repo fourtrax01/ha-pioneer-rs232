@@ -15,7 +15,7 @@ from .const import (
     INPUT_SOURCE_SLUGS,
     SLUG_TO_INPUT,
 )
-from .models import MODELS, VSX_92TXH, ReceiverModel
+from .models import DEFAULT_MODEL, MODELS, SC_65, VSX_92TXH, ReceiverModel
 from .modes import LISTENING_MODE_NAMES, SET_LISTENING_MODES
 from .receiver import (
     MainPlayer,
@@ -26,6 +26,7 @@ from .receiver import (
 
 __all__ = [
     "DEFAULT_BAUD",
+    "DEFAULT_MODEL",
     "DEFAULT_PORT",
     "INPUT_SOURCE_SLUGS",
     "LISTENING_MODE_NAMES",
@@ -36,6 +37,7 @@ __all__ = [
     "PioneerReceiver",
     "ReceiverModel",
     "ReceiverState",
+    "SC_65",
     "SET_LISTENING_MODES",
     "SLUG_TO_INPUT",
     "VOLUME_DB_RANGE",

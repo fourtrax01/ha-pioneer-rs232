@@ -202,7 +202,10 @@ class PioneerMediaPlayer(MediaPlayerEntity, RestoreEntity):
 
         volume = self._player.volume
         if volume is not None:
-            self._attr_volume_level = (volume - MIN_VOLUME_DB) / VOLUME_DB_RANGE
+            # Clamp: raw 0 (mute sentinel) maps just below -80 dB.
+            self._attr_volume_level = min(
+                1.0, max(0.0, (volume - MIN_VOLUME_DB) / VOLUME_DB_RANGE)
+            )
         else:
             self._attr_volume_level = None
 

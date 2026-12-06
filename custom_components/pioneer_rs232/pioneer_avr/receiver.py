@@ -325,7 +325,10 @@ class MainPlayer(_BasePlayer):
     @property
     def volume(self) -> float | None:
         raw = self._state.volume_raw
-        return None if raw is None else raw_to_db(raw)
+        if raw is None:
+            return None
+        m = self._receiver.model
+        return raw_to_db(raw, m.volume_zero_raw, m.volume_step_db)
 
     @property
     def mute(self) -> bool | None:
@@ -395,8 +398,12 @@ class MainPlayer(_BasePlayer):
         self._receiver.set_optimistic_power(False)
 
     async def set_volume(self, db: float) -> None:
-        """Set the master volume in decibels."""
-        await self._receiver.send_raw(protocol.volume_set(db_to_raw(db), "main"))
+        """Set the master volume in decibels (rounded to the model's step)."""
+        m = self._receiver.model
+        raw = db_to_raw(db, m.volume_zero_raw, m.volume_step_db, m.volume_raw_max)
+        await self._receiver.send_raw(
+            protocol.volume_set(raw, "main", m.volume_digits)
+        )
 
     async def volume_up(self) -> None:
         await self._receiver.send_raw(protocol.volume_step(True, "main"))
@@ -412,7 +419,9 @@ class MainPlayer(_BasePlayer):
 
     async def select_listening_mode(self, code: str) -> None:
         """Select a listening/surround mode by its 3-digit SR code."""
-        await self._receiver.send_raw(protocol.listening_mode(code))
+        await self._receiver.send_raw(
+            protocol.listening_mode(code, self._receiver.model.listening_mode_digits)
+        )
 
     async def set_tone(self, on: bool) -> None:
         """Enable or bypass tone control. The protocol only offers a toggle
